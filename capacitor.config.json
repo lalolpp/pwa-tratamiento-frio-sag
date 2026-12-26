@@ -4,7 +4,7 @@
   "webDir": "dist",
   "server": {
     "androidScheme": "https",
-    "url": "https://tratamiento-de-frio.web.app",
+    "url": "https://tratamiento-frio-sag.web.app",
     "cleartext": false
   }
 }
