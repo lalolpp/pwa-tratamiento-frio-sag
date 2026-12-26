@@ -1,4 +1,4 @@
-const CACHE_NAME = 'eval-frio-sag-v5';
+const CACHE_NAME = 'eval-frio-sag-v6';
 const ASSETS = [
   '/',
   '/index.html',

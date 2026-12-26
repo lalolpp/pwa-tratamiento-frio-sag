@@ -3,6 +3,7 @@ import { evaluate } from '../engine/evaluator.js';
 import { requireAuth } from '../auth/authGuard.js';
 import { navigateTo } from '../utils/router.js';
 import { saveEvaluation } from '../services/offlineService.js';
+import { findProtocolByCombination } from '../services/protocolService.js';
 import {
   SAG_VARIETIES, SAG_COUNTRIES, SAG_FAMILIES,
   SDP_CATEGORIES, QUARANTINE_PESTS, TREATMENT_TYPES,
@@ -20,6 +21,12 @@ let currentState = {
 };
 
 let unsubscribeAuth = null;
+
+function parseOptionalNumber(value) {
+  if (value === '' || value === null || value === undefined) return undefined;
+  const num = Number(value);
+  return Number.isFinite(num) ? num : undefined;
+}
 
 export function renderNewEvaluation(container) {
   if (unsubscribeAuth) {
@@ -183,6 +190,41 @@ function renderStep1(container, user) {
 
   const productSelect = container.querySelector('#product');
   const varietySelect = container.querySelector('#variety');
+  const countrySelect = container.querySelector('#destinationCountry');
+
+  const protocolParamFields = {
+    temperatureMin: '#temperatureMin',
+    temperatureTarget: '#temperatureTarget',
+    temperatureMax: '#temperatureMax',
+    durationDays: '#durationDays',
+  };
+  let protocolLookupToken = 0;
+
+  async function applyProtocolParams() {
+    const product = productSelect.value;
+    const variety = varietySelect.value;
+    const country = countrySelect.value;
+    const token = ++protocolLookupToken;
+    if (!product || !variety || !country) return;
+
+    let protocol = null;
+    try {
+      protocol = await findProtocolByCombination(country, product, variety);
+    } catch (error) {
+      console.warn('No se pudo leer los protocolos locales:', error);
+    }
+    if (!protocol) {
+      protocol = findProtocolLocal(product, variety, country);
+    }
+    if (!protocol || token !== protocolLookupToken) return;
+
+    Object.entries(protocolParamFields).forEach(([key, selector]) => {
+      const input = container.querySelector(selector);
+      if (input && protocol[key] !== undefined && protocol[key] !== null) {
+        input.value = protocol[key];
+      }
+    });
+  }
 
   productSelect.addEventListener('change', () => {
     const product = productSelect.value;
@@ -191,7 +233,11 @@ function renderStep1(container, user) {
       ? `<option value="">Seleccionar...</option>${varieties.map(v => `<option value="${v}">${v}</option>`).join('')}`
       : '<option value="">No hay variedades</option>';
     varietySelect.disabled = varieties.length === 0;
+    applyProtocolParams();
   });
+
+  varietySelect.addEventListener('change', applyProtocolParams);
+  countrySelect.addEventListener('change', applyProtocolParams);
 
   container.querySelector('#step1Form').addEventListener('submit', (e) => {
     e.preventDefault();
@@ -205,10 +251,10 @@ function renderStep1(container, user) {
       endDate: container.querySelector('#endDate').value,
       lotCode: container.querySelector('#lotCode').value,
       storageType: container.querySelector('#storageType').value,
-      temperatureMin: container.querySelector('#temperatureMin').value !== '' ? parseFloat(container.querySelector('#temperatureMin').value) : -1.5,
-      temperatureTarget: container.querySelector('#temperatureTarget').value !== '' ? parseFloat(container.querySelector('#temperatureTarget').value) : -0.5,
-      temperatureMax: container.querySelector('#temperatureMax').value !== '' ? parseFloat(container.querySelector('#temperatureMax').value) : 0.5,
-      durationDays: container.querySelector('#durationDays').value !== '' ? parseInt(container.querySelector('#durationDays').value) : 42,
+      temperatureMin: parseOptionalNumber(container.querySelector('#temperatureMin').value),
+      temperatureTarget: parseOptionalNumber(container.querySelector('#temperatureTarget').value),
+      temperatureMax: parseOptionalNumber(container.querySelector('#temperatureMax').value),
+      durationDays: parseOptionalNumber(container.querySelector('#durationDays').value),
       observations: container.querySelector('#observations').value,
       energyRestriction,
       restrictionStart: container.querySelector('#restrictionStart').value || '17:45',
@@ -461,7 +507,7 @@ function showSensorConfig(container, parsedData) {
   });
 }
 
-function performEvaluation(container, user) {
+async function performEvaluation(container, user) {
   if (currentState.sensorConfig.length === 0) {
     alert('Primero carga un archivo y configura los sensores.');
     return;
@@ -475,7 +521,19 @@ function performEvaluation(container, user) {
 
   currentState.metadata.sensorConfig = currentState.sensorConfig;
   const meta = currentState.metadata;
-  const matchProtocol = findProtocolLocal(meta.product, meta.variety, meta.destinationCountry);
+  const evaluateBtn = container.querySelector('#evaluateBtn');
+  if (evaluateBtn) evaluateBtn.disabled = true;
+
+  let matchProtocol = null;
+  try {
+    matchProtocol = await findProtocolByCombination(meta.destinationCountry, meta.product, meta.variety);
+  } catch (error) {
+    console.warn('No se pudo leer los protocolos locales, usando lista inicial:', error);
+  }
+  if (!matchProtocol) {
+    matchProtocol = findProtocolLocal(meta.product, meta.variety, meta.destinationCountry);
+  }
+  if (evaluateBtn) evaluateBtn.disabled = false;
 
   if (!matchProtocol) {
     const stepContent = container.querySelector('#stepContent');

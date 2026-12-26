@@ -42,10 +42,18 @@ export async function getProtocolsByCountry(country) {
 
 export async function findProtocolByCombination(pais, producto, variedad) {
   const all = await getAllProtocols();
-  return all.find(p =>
+  const matches = all.filter(p =>
     p.pais === pais && p.producto === producto && p.vigente !== false &&
     (p.variedades?.includes(variedad) || !p.variedades?.length || !variedad)
-  ) || null;
+  );
+  if (matches.length === 0) return null;
+  matches.sort((a, b) => {
+    const aExact = a.variedades?.includes(variedad) ? 1 : 0;
+    const bExact = b.variedades?.includes(variedad) ? 1 : 0;
+    if (aExact !== bExact) return bExact - aExact;
+    return (b.updatedAt || 0) - (a.updatedAt || 0);
+  });
+  return matches[0];
 }
 
 export async function createProtocol(protocolData) {
