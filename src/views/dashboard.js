@@ -3,6 +3,7 @@ import { navigateTo } from '../utils/router.js';
 import { lock } from '../auth/localAuth.js';
 import { getAll } from '../services/localStore.js';
 import { syncAll, toDisplayDate, timestampToMs, isOnline } from '../services/offlineService.js';
+import { checkForUpdate } from '../services/updateService.js';
 
 const EVALUATIONS = 'evaluations';
 
@@ -21,11 +22,7 @@ function buildDashboardHTML(user) {
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div class="flex justify-between h-16">
             <div class="flex items-center gap-3">
-              <div class="w-9 h-9 rounded-xl flex items-center justify-center" style="background: linear-gradient(135deg, #3b82f6, #2563eb); box-shadow: 0 4px 15px rgba(59,130,246,0.3);">
-                <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/>
-                </svg>
-              </div>
+              <img src="/icon-512.png" alt="Logo Tratamiento Frío" class="w-9 h-9 rounded-xl object-contain" style="box-shadow: 0 4px 15px rgba(59,130,246,0.3);" />
               <span class="font-bold text-white text-lg">Tratamiento de Frío</span>
             </div>
             <div class="flex items-center gap-4">
@@ -52,7 +49,7 @@ function buildDashboardHTML(user) {
               <svg id="refreshIcon" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
               </svg>
-              Actualizar
+              <span id="refreshText">Actualizar</span>
             </button>
             <button id="newEvalBtn" class="btn-primary flex items-center gap-2">
               <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -222,14 +219,27 @@ function attachDashboardEvents(container) {
   document.getElementById('refreshBtn')?.addEventListener('click', async () => {
     const btn = document.getElementById('refreshBtn');
     const icon = document.getElementById('refreshIcon');
+    const text = document.getElementById('refreshText');
     btn.disabled = true;
     btn.style.opacity = '0.6';
     icon.style.animation = 'spin 0.8s linear infinite';
+    text.textContent = 'Buscando...';
+
+    const update = await checkForUpdate();
+    if (update.status === 'updated' || update.status === 'reload') {
+      text.textContent = update.status === 'updated' ? 'Actualizando...' : 'Recargando...';
+      await new Promise(resolve => setTimeout(resolve, 300));
+      window.location.reload();
+      return;
+    }
+
     await syncAll();
     await Promise.allSettled([loadStats(container), loadRecentEvaluations(container)]);
     btn.disabled = false;
     btn.style.opacity = '1';
     icon.style.animation = '';
+    text.textContent = update.status === 'offline' ? 'Sin conexión' : 'Al día';
+    setTimeout(() => { text.textContent = 'Actualizar'; }, 2000);
   });
 
   document.getElementById('logoutBtn')?.addEventListener('click', () => {

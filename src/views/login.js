@@ -12,13 +12,10 @@ export function renderLogin(container) {
 
       <div class="w-full max-w-md relative z-10 fade-in-up">
         <div class="text-center mb-8">
-          <div class="inline-flex items-center justify-center w-20 h-20 rounded-2xl mb-6 scale-in" style="background: linear-gradient(135deg, #3b82f6, #2563eb); box-shadow: 0 8px 30px rgba(59,130,246,0.4);">
-            <svg class="w-10 h-10 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 11c0 3.517-1.009 6.799-2.753 9.571m-3.44-2.04l.054-.09A13.916 13.916 0 008 8a4 4 0 118 0c0 1.017-.07 2.019-.203 3m-2.118 6.844A21.88 21.88 0 0015.171 17h3.839m.88-2c.083-1.161.11-2.34.11-3.5 0-5.5-3.15-10-7.5-10S4.5 6 4.5 11.5c0 1.16.027 2.339.11 3.5m.88 2h3.84a21.88 21.88 0 002.296 2.253"/>
-            </svg>
+          <div class="inline-flex items-center justify-center w-56 p-3 rounded-2xl mb-6 scale-in bg-white" style="box-shadow: 0 8px 30px rgba(59,130,246,0.4);">
+            <img src="/logo-gamalier.png" alt="GAMALIER Software & Automatización" class="w-full h-auto object-contain" />
           </div>
           <h1 class="text-3xl font-bold text-white">Evaluador de Tratamientos de Frío</h1>
-          <p class="text-white/50 mt-2">Programa Origen — SAG</p>
         </div>
 
         <div class="glass-card-static" style="padding: 2rem;">
@@ -41,10 +38,6 @@ export function renderLogin(container) {
             <button id="resetPinBtn" class="text-white/30 hover:text-white/60 text-xs transition-colors">¿Olvidaste tu PIN? Restablecer</button>
           </div>
         </div>
-
-        <p class="text-center text-white/30 text-xs mt-6">
-          Pre-auditoría interna de tratamientos de frío
-        </p>
       </div>
     </div>
   `;

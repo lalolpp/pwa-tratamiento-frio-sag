@@ -1,6 +1,6 @@
 const PIN_KEY = 'sag_local_pin';
 const SESSION_KEY = 'sag_pin_unlocked';
-const LOCAL_USER = { uid: 'local', email: 'Operador SAG' };
+const LOCAL_USER = { uid: 'local', email: 'Operador Sadema' };
 
 export function hasPin() {
   return !!localStorage.getItem(PIN_KEY);
